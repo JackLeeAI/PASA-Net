@@ -128,7 +128,7 @@ def rotate_half(x):
 
 def apply_rope(x, sin, cos):
     """Applies RoPE to the input tensor."""
-    return (x * cos) + (rotate_half(x) * sin)
+    return (x * cos.to(x.dtype)) + (rotate_half(x) * sin.to(x.dtype))
 
 
 class Mlp(nn.Module):
@@ -247,7 +247,7 @@ class Attention(nn.Module):
             q = torch.cat((q_cls, q_patch), dim=2)
             k = torch.cat((k_cls, k_patch), dim=2)
 
-        x = torch.nn.functional.scaled_dot_product_attention(q, k, v, dropout_p=self.attn_drop)
+        x = torch.nn.functional.scaled_dot_product_attention(q, k, v.to(q.dtype), dropout_p=self.attn_drop)
         x = x.transpose(1, 2).reshape([B, N, C])
         x = self.proj(x)
         x = self.proj_drop(x)
@@ -438,8 +438,19 @@ class ViTAdapter(nn.Module):
         
         path = Path(weights_path)
         if path.exists():
-            state = torch.load(path, weights_only=True, map_location="cpu")
-            self.backbone.load_state_dict(state, strict=True)
+            state = torch.load(path, map_location="cpu")
+            if 'model' in state:
+                state = state['model']
+            elif 'state_dict' in state:
+                state = state['state_dict']
+            
+            # filter keys for backbone
+            if any(k.startswith('backbone.backbone.') for k in state.keys()):
+                state = {k.replace('backbone.backbone.', ''): v for k, v in state.items() if k.startswith('backbone.backbone.')}
+            elif any(k.startswith('backbone.') for k in state.keys()):
+                state = {k.replace('backbone.', ''): v for k, v in state.items() if k.startswith('backbone.')}
+                
+            self.backbone.load_state_dict(state, strict=False)
             print(
                 "=" * 80 + "\n",
                 "✅ Pretrained ViT weights loaded successfully!\n"

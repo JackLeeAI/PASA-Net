@@ -1,0 +1,22 @@
+__include__: [
+  'ecdet_x.yml',
+]
+
+output_dir: outputs/GENERIC/dior_detection_dfa
+
+ECDet:
+  use_dfanet: True
+
+ECCriterion:
+  weight_dict: {loss_mal: 1, loss_bbox: 5, loss_giou: 2, loss_fgl: 0.15, loss_ddf: 1.5, loss_dkl: 0.1}
+
+train_dataloader:
+  dataset: 
+    transforms:
+      mosaic_epoch: 0
+      mosaic_prob: 0
+      stop_epoch: 48
+
+  collate_fn:
+    mixup_prob: 0
+    mixup_epoch: 0

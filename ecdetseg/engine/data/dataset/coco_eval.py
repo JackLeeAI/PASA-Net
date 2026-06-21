@@ -28,13 +28,19 @@ __all__ = ['CocoEvaluator',]
 
 @register()
 class CocoEvaluator(object):
-    def __init__(self, coco_gt, iou_types, verbose=True):
+    def __init__(self, coco_gt, iou_types, verbose=True, label2category=None):
         assert isinstance(iou_types, (list, tuple))
         coco_gt = copy.deepcopy(coco_gt)
         self.coco_gt : COCO = coco_gt
         self.coco_gt.dataset.setdefault('info', {})
         self.iou_types = iou_types
         self.labels = [cat['name'] for cat in coco_gt.loadCats(coco_gt.getCatIds())] if verbose else None
+        if label2category is None:
+            self.label2category = None
+        elif isinstance(label2category, dict):
+            self.label2category = {int(k): int(v) for k, v in label2category.items()}
+        else:
+            self.label2category = {int(i): int(v) for i, v in enumerate(label2category)}
 
         self.coco_eval = {}
         for iou_type in iou_types:
@@ -105,6 +111,8 @@ class CocoEvaluator(object):
             boxes = convert_to_xywh(boxes).tolist()
             scores = prediction["scores"].tolist()
             labels = prediction["labels"].tolist()
+            if self.label2category is not None:
+                labels = [self.label2category.get(int(x), int(x)) for x in labels]
 
             coco_results.extend(
                 [
@@ -133,6 +141,8 @@ class CocoEvaluator(object):
 
             scores = prediction["scores"].tolist()
             labels = prediction["labels"].tolist()
+            if self.label2category is not None:
+                labels = [self.label2category.get(int(x), int(x)) for x in labels]
 
             rles = [
                 mask_util.encode(np.array(mask.cpu()[0, :, :, np.newaxis], dtype=np.uint8, order="F"))[0]
@@ -165,6 +175,8 @@ class CocoEvaluator(object):
             boxes = convert_to_xywh(boxes).tolist()
             scores = prediction["scores"].tolist()
             labels = prediction["labels"].tolist()
+            if self.label2category is not None:
+                labels = [self.label2category.get(int(x), int(x)) for x in labels]
             keypoints = prediction["keypoints"]
             keypoints = keypoints.flatten(start_dim=1).tolist()
 

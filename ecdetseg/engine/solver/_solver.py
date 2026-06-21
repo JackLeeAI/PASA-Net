@@ -1,4 +1,5 @@
 import atexit
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Dict
@@ -68,6 +69,8 @@ class BaseSolver(object):
 
         self.output_dir = Path(cfg.output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
+        os.environ['EDGECRAFTER_OUTPUT_DIR'] = str(self.output_dir)
+        os.environ['ECDETSEG_OUTPUT_DIR'] = str(self.output_dir)
         self.writer = cfg.writer
 
         if self.writer:
@@ -139,7 +142,10 @@ class BaseSolver(object):
         for k, v in self.__dict__.items():
             if hasattr(v, 'load_state_dict') and k in state:
                 v = dist_utils.de_parallel(v)
-                v.load_state_dict(state[k])
+                if k in ['scaler', 'optimizer']:
+                    v.load_state_dict(state[k])
+                else:
+                    v.load_state_dict(state[k], strict=False)
                 print(f'Load {k}.state_dict')
 
             if hasattr(v, 'load_state_dict') and k not in state:
@@ -148,7 +154,7 @@ class BaseSolver(object):
                     if model is not None:
                         ema = dist_utils.de_parallel(v)
                         model_state_dict = remove_module_prefix(model.state_dict())
-                        ema.load_state_dict({'module': model_state_dict})
+                        ema.load_state_dict({'module': model_state_dict}, strict=False)
                         print(f'Load {k}.state_dict from model.state_dict')
                 else:
                     print(f'Not load {k}.state_dict')
@@ -159,6 +165,20 @@ class BaseSolver(object):
             state = torch.hub.load_state_dict_from_url(path, map_location='cpu')
         else:
             state = torch.load(path, map_location='cpu', weights_only=True)
+
+        # Adjust head parameters for zero-shot or cross-dataset evaluation
+        module = dist_utils.de_parallel(self.model)
+        if 'model' in state:
+            try:
+                state['model'] = self._adjust_head_parameters(module.state_dict(), state['model'])
+            except Exception as e:
+                print(f"Warning: Failed to adjust head parameters for 'model': {e}")
+        
+        if 'ema' in state and 'module' in state['ema']:
+            try:
+                state['ema']['module'] = self._adjust_head_parameters(module.state_dict(), state['ema']['module'])
+            except Exception as e:
+                print(f"Warning: Failed to adjust head parameters for 'ema': {e}")
 
         # state['model'] = remove_module_prefix(state['model'])
         self.load_state_dict(state)

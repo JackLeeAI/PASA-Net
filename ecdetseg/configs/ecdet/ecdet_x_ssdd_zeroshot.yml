@@ -1,0 +1,32 @@
+__include__: [
+  '../dataset/ssdd_detection.yml',
+  'ecdet.yml',
+]
+
+output_dir: outputs/SSDD/ecdet_x_ssdd_zeroshot
+
+ViTAdapter:
+  name: ecvitsplus
+  embed_dim: 384
+  num_heads: 6
+  proj_dim: 256
+  interaction_indexes: [10, 11]
+  ffn_ratio: 6  
+  weights_path: /mnt/data1/EdgeCrafter/ecdetseg/outputs/HRRSD/ecdet_x_hrrsd_20260330_194058/best.pth
+  skip_load_backbone: True
+
+HybridEncoder:
+  in_channels: [256, 256, 256]
+  hidden_dim: 256
+  depth_mult: 1
+  expansion: 1.5
+  dim_feedforward: 2048
+
+ECTransformer:
+  feat_channels: [256, 256, 256]
+  hidden_dim: 256
+  num_layers: 4
+  eval_idx: -1
+  dim_feedforward: 2048
+
+eval_spatial_size: [640, 640] # h w

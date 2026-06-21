@@ -29,9 +29,9 @@ __all__ = ['CocoDetection']
 @register()
 class CocoDetection(torchvision.datasets.CocoDetection, DetDataset):
     __inject__ = ['transforms', ]
-    __share__ = ['remap_mscoco_category']
+    __share__ = ['remap_mscoco_category', 'remap_category']
 
-    def __init__(self, img_folder, ann_file, transforms, return_masks=False, remap_mscoco_category=False):
+    def __init__(self, img_folder, ann_file, transforms, return_masks=False, remap_mscoco_category=False, remap_category=False):
         super(CocoDetection, self).__init__(img_folder, ann_file)
         self._transforms = transforms
         self.prepare = ConvertCocoPolysToMask(return_masks)
@@ -39,6 +39,7 @@ class CocoDetection(torchvision.datasets.CocoDetection, DetDataset):
         self.ann_file = ann_file
         self.return_masks = return_masks
         self.remap_mscoco_category = remap_mscoco_category
+        self.remap_category = remap_category
 
     def __getitem__(self, idx):
         img, target = self.load_item(idx)
@@ -47,13 +48,30 @@ class CocoDetection(torchvision.datasets.CocoDetection, DetDataset):
             img, target = self._transforms(img, target)
         return img, target
 
+    def _load_image(self, id) -> Image.Image:
+        id_list = [id] if isinstance(id, str) else id
+        path = self.coco.loadImgs(id_list)[0]["file_name"]
+        import os
+        return Image.open(os.path.join(self.img_folder, path)).convert("RGB")
+
+    def _load_target(self, id) -> list:
+        id_list = [id] if isinstance(id, str) else id
+        return self.coco.loadAnns(self.coco.getAnnIds(id_list))
+
     def load_item(self, idx):
         image, target = super(CocoDetection, self).__getitem__(idx)
         image_id = self.ids[idx]
+        
+        # If image_id is a string, we map it to idx to prevent tensor creation error
+        if isinstance(image_id, str):
+            image_id = idx
+            
         target = {'image_id': image_id, 'annotations': target}
 
         if self.remap_mscoco_category:
             image, target = self.prepare(image, target, category2label=mscoco_category2label)
+        elif self.remap_category:
+            image, target = self.prepare(image, target, category2label=self.category2label)
         else:
             image, target = self.prepare(image, target)
 

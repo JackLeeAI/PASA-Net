@@ -1,0 +1,101 @@
+task: detection
+
+evaluator:
+  type: CocoEvaluator
+  iou_types: ['bbox', ]
+  verbose: False
+
+num_classes: 1
+remap_mscoco_category: False
+remap_category: True
+
+epochs: 10
+
+train_dataloader: 
+  type: DualStreamCrossModalLoader
+  target_ratio: 0.02
+  min_target_batch_size: 1
+  k_por: 0.8
+  metric_type: 'none'  # 消融1-Baseline：无SFD
+  lambda_sf: 0.0
+  dataset: ~
+  collate_fn: ~
+
+  # 消融1-Baseline：无DAA + 无SFD + 无SFBA
+  # 基础数据增强（无Mosaic+Copy-Paste+Mixup）
+  mixed_dataset:
+    type: MixedDomainDataset
+    opt_dataset:
+      type: CocoDetection
+      img_folder: /mnt/data1/EdgeCrafter/data/DIOR/ship
+      ann_file: /mnt/data1/EdgeCrafter/data/DIOR/annotations/train_2161.json
+      return_masks: False
+      transforms: {type: Compose, ops: ~}
+    sar_dataset:
+      type: CocoDetection
+      img_folder: /mnt/data1/EdgeCrafter/data/SSDD/images_10_shot/
+      ann_file: /mnt/data1/EdgeCrafter/data/SSDD/annotations/10_shot.json
+      return_masks: False
+      transforms: {type: Compose, ops: ~}
+    transforms:
+      type: Compose
+      stop_epoch: 10
+      ops:
+        - {type: RandomPhotometricDistort, p: 0.5}
+        - {type: RandomHorizontalFlip}
+        - {type: Resize, size: [640, 640], }
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: Normalize, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+        - {type: ConvertBoxes, fmt: 'cxcywh', normalize: True}
+
+  target_dataset:
+    type: TargetOnlyDataset
+    sar_dataset:
+      type: CocoDetection
+      img_folder: /mnt/data1/EdgeCrafter/data/SSDD/images_10_shot/
+      ann_file: /mnt/data1/EdgeCrafter/data/SSDD/annotations/10_shot.json
+      return_masks: False
+      transforms: {type: Compose, ops: ~}
+    transforms:
+      type: Compose
+      stop_epoch: 10
+      ops:
+        - {type: RandomPhotometricDistort, p: 0.5}
+        - {type: RandomHorizontalFlip}
+        - {type: Resize, size: [640, 640], }
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: Normalize, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+        - {type: ConvertBoxes, fmt: 'cxcywh', normalize: True}
+
+  mixed_collate_fn:
+    type: BatchImageCollateFunction
+    mixup_prob: 0.0
+    mixup_epoch: 0
+
+  target_collate_fn:
+    type: BatchImageCollateFunction
+    mixup_prob: 0.0
+    mixup_epoch: 0
+  shuffle: True
+  num_workers: 4
+  drop_last: True 
+
+
+val_dataloader:
+  type: DataLoader
+  dataset: 
+    type: CocoDetection
+    img_folder: /mnt/data1/EdgeCrafter/data/SSDD/test/
+    ann_file: /mnt/data1/EdgeCrafter/data/SSDD/annotations/test.json
+    return_masks: False
+    transforms:
+      type: Compose
+      ops:
+        - {type: Resize, size: [640, 640], }
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: Normalize, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+  shuffle: False
+  num_workers: 4
+  drop_last: False
+  collate_fn:
+    type: BatchImageCollateFunction

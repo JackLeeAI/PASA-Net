@@ -148,7 +148,7 @@ def create(type_or_name, global_cfg=GLOBAL_CONFIG, **kwargs):
 
         elif isinstance(_k, dict):
             if 'type' not in _k.keys():
-                raise ValueError('Missing inject for `type` style.')
+                raise ValueError(f'Missing inject for `type` style in module {name}, key {k}: {_k}')
 
             _type = str(_k['type'])
             if _type not in global_cfg:

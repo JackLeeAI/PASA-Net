@@ -1,0 +1,120 @@
+task: detection
+
+evaluator:
+  type: CocoEvaluator
+  iou_types: ['bbox', ]
+  verbose: False
+
+num_classes: 1
+remap_mscoco_category: False
+remap_category: True
+epochs: 10
+
+train_dataloader: 
+  type: DualStreamCrossModalLoader
+  target_ratio: 0.02
+  min_target_batch_size: 1
+  k_por: 0.6
+  metric_type: 'sfd'  # 消融4-Full：启用所有模块
+  lambda_sf: 1.0
+  dataset: ~
+  collate_fn: ~
+
+  # 消融4-Full：完整版（启用DAA+SFD+SFBA）
+  mixed_dataset:
+    type: MixedDomainDataset
+    opt_dataset:
+      type: CocoDetection
+      img_folder: /mnt/data1/EdgeCrafter/data/DIOR/ship
+      ann_file: /mnt/data1/EdgeCrafter/data/DIOR/annotations/train_2161.json
+      return_masks: False
+      transforms: {type: Compose, ops: ~}
+    sar_dataset:
+      type: CocoDetection
+      img_folder: /mnt/data1/EdgeCrafter/data/SSDD/images_10_shot/
+      ann_file: /mnt/data1/EdgeCrafter/data/SSDD/annotations/10_shot.json
+      return_masks: False
+      transforms: {type: Compose, ops: ~}
+    transforms:
+      type: Compose
+      ops:
+        - {type: Mosaic, output_size: 320, rotation_range: 10, translation_range: [0.1, 0.1], scaling_range: [0.5, 1.5],
+           fill_value: 0, max_cached_images: 50, random_pop: True, copy_paste_prob: 0.5, copy_paste_type: 1.5, copy_paste_p: 0.9,
+           save_mixed_dir: null, save_mixed_max: 500}
+        - {type: RandomPhotometricDistort, p: 0.5}
+        - {type: RandomZoomOut, fill: 0}
+        - {type: RandomIoUCrop, p: 0.8}
+        - {type: SanitizeBoundingBoxes, min_size: 1}
+        - {type: RandomHorizontalFlip}
+        - {type: Resize, size: [640, 640], }
+        - {type: SanitizeBoundingBoxes, min_size: 1}
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: Normalize, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+        - {type: ConvertBoxes, fmt: 'cxcywh', normalize: True}
+      policy: stop_epoch
+      remove_ops: ['Mosaic', 'RandomPhotometricDistort', 'RandomZoomOut', 'RandomIoUCrop', ]
+      mosaic_epoch: 10
+      mosaic_prob: 1.0
+      stop_epoch: 10
+
+  target_dataset:
+    type: TargetOnlyDataset
+    sar_dataset:
+      type: CocoDetection
+      img_folder: /mnt/data1/EdgeCrafter/data/SSDD/images_10_shot/
+      ann_file: /mnt/data1/EdgeCrafter/data/SSDD/annotations/10_shot.json
+      return_masks: False
+      transforms: {type: Compose, ops: ~}
+    transforms:
+      type: Compose
+      ops:
+        - {type: Mosaic, output_size: 320, rotation_range: 10, translation_range: [0.1, 0.1], scaling_range: [0.5, 1.5],
+           fill_value: 0, max_cached_images: 50, random_pop: True, copy_paste_prob: 0.5, copy_paste_type: 1.5, copy_paste_p: 0.9}
+        - {type: RandomPhotometricDistort, p: 0.5}
+        - {type: RandomZoomOut, fill: 0}
+        - {type: RandomIoUCrop, p: 0.8}
+        - {type: SanitizeBoundingBoxes, min_size: 1}
+        - {type: RandomHorizontalFlip}
+        - {type: Resize, size: [640, 640], }
+        - {type: SanitizeBoundingBoxes, min_size: 1}
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: Normalize, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+        - {type: ConvertBoxes, fmt: 'cxcywh', normalize: True}
+      policy: stop_epoch
+      remove_ops: ['Mosaic', 'RandomPhotometricDistort', 'RandomZoomOut', 'RandomIoUCrop', ]
+      mosaic_epoch: 10
+      mosaic_prob: 1.0
+      stop_epoch: 10
+
+  mixed_collate_fn:
+    type: BatchImageCollateFunction
+    mixup_prob: 0.5
+    mixup_epoch: 6
+
+  target_collate_fn:
+    type: BatchImageCollateFunction
+    mixup_prob: 0.0
+    mixup_epoch: 0
+  shuffle: True
+  num_workers: 4
+  drop_last: True 
+
+
+val_dataloader:
+  type: DataLoader
+  dataset: 
+    type: CocoDetection
+    img_folder: /mnt/data1/EdgeCrafter/data/SSDD/test/
+    ann_file: /mnt/data1/EdgeCrafter/data/SSDD/annotations/test.json
+    return_masks: False
+    transforms:
+      type: Compose
+      ops:
+        - {type: Resize, size: [640, 640], }
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: Normalize, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+  shuffle: False
+  num_workers: 4
+  drop_last: False
+  collate_fn:
+    type: BatchImageCollateFunction

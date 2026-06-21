@@ -1,0 +1,71 @@
+__include__: [
+  '../../dataset/Ablation/ablation_dior2ssdd_5_daa_sfba.yml',
+  '../ecdet.yml',
+]
+
+output_dir: outputs/Ablation/ecdet_ablation_6_daa_sfba1
+
+ECDet:
+  alignment_type: 'sfba1'  # SFBA1：目标感知可靠空间-频率对齐
+  fft_crop_ratio: 0.125
+  sfba1_object_weight: 0.5
+  sfba1_band_weight: 0.3
+  sfba1_phase_weight: 0.05
+  sfba1_proto_weight: 0.1
+  sfba1_bg_weight: 0.05
+  sfba1_ema_momentum: 0.99
+
+ViTAdapter:
+  name: ecvitsplus
+  embed_dim: 384
+  num_heads: 6
+  proj_dim: 256
+  interaction_indexes: [10, 11]
+  ffn_ratio: 6
+  weights_path: /mnt/data1/EdgeCrafter/weights/ecdet_x.pth
+
+HybridEncoder:
+  in_channels: [256, 256, 256]
+  hidden_dim: 256
+  depth_mult: 1
+  expansion: 1.5
+  dim_feedforward: 2048
+
+ECTransformer:
+  feat_channels: [256, 256, 256]
+  hidden_dim: 256
+  num_layers: 4
+  eval_idx: -1
+  dim_feedforward: 2048
+
+ECCriterion:
+  weight_dict: {loss_mal: 1, loss_bbox: 5, loss_giou: 2, loss_fgl: 0.15, loss_ddf: 1.5, loss_dkl: 1.0}
+  losses: ['mal', 'boxes', 'local', 'dkl']
+
+optimizer:
+  type: AdamW
+  params:
+    -
+      params: '^(?=.*.backbone)(?!.*(?:norm|bn|bias)).*$'
+      lr: 0.0000025
+    -
+      params: '^(?=.*backbone)(?=.*(?:norm|bn|bias)).*$'
+      lr: 0.0000025
+      weight_decay: 0.
+    -
+      params: '^(?!.*\.backbone)(?=.*(?:norm|bn|bias)).*$'
+      weight_decay: 0.
+
+  lr: 0.0001
+  betas: [0.9, 0.999]
+  weight_decay: 0.000125
+
+epochs: 10
+warmup_iter: 200
+lr_gamma: 0.5
+
+eval_spatial_size: [640, 640]
+
+train_dataloader:
+  batch_size: 12
+  total_batch_size: ~

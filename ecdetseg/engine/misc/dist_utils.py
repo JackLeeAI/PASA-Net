@@ -153,6 +153,28 @@ def de_model(model):
 
 def warp_loader(loader, shuffle=False):
     if is_dist_available_and_initialized():
+        if hasattr(loader, '_mixed_loader') and hasattr(loader, '_target_loader'):
+            mixed_sampler = DistributedSampler(loader.mixed_dataset, shuffle=shuffle)
+            target_sampler = DistributedSampler(loader.target_dataset, shuffle=shuffle)
+            loader._mixed_loader = DataLoader(
+                loader.mixed_dataset,
+                loader.mixed_batch_size,
+                sampler=mixed_sampler,
+                drop_last=loader.drop_last,
+                collate_fn=loader.mixed_collate_fn,
+                pin_memory=loader.pin_memory,
+                num_workers=loader.num_workers,
+            )
+            loader._target_loader = DataLoader(
+                loader.target_dataset,
+                loader.target_batch_size,
+                sampler=target_sampler,
+                drop_last=loader.drop_last,
+                collate_fn=loader.target_collate_fn,
+                pin_memory=loader.pin_memory,
+                num_workers=loader.num_workers,
+            )
+            return loader
         sampler = DistributedSampler(loader.dataset, shuffle=shuffle)
         loader = DataLoader(loader.dataset,
                             loader.batch_size,

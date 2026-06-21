@@ -1,0 +1,91 @@
+task: detection
+
+evaluator:
+  type: CocoEvaluator
+  iou_types: ['bbox', ]
+  verbose: False
+
+num_classes: 1
+remap_mscoco_category: False
+remap_category: True
+
+train_dataloader: 
+  type: AcroFODDualDataLoader
+  target_ratio: 0.02
+  min_target_batch_size: 1
+  k_por: 0.8
+  metric_type: 'sf_osd'
+  lambda_sf: 1.0
+  dataset: ~
+  collate_fn: ~
+
+  mixed_dataset:
+    type: MixedDomainDataset
+    opt_dataset:
+      type: CocoDetection
+      img_folder: /mnt/data1/EdgeCrafter/data/DIOR/vehicle
+      ann_file: /mnt/data1/EdgeCrafter/data/DIOR/annotations/train_vehicle2000.json
+      return_masks: False
+      transforms: {type: Compose, ops: ~}
+    sar_dataset:
+      type: CocoDetection
+      img_folder: /mnt/data1/EdgeCrafter/data/VEDAI/images_10_shot/
+      ann_file: /mnt/data1/EdgeCrafter/data/VEDAI/annotations/10_shot.json
+      return_masks: False
+      transforms: {type: Compose, ops: ~}
+    transforms:
+      type: Compose
+      ops:
+        - {type: Resize, size: [640, 640], }
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: Normalize, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+        - {type: ConvertBoxes, fmt: 'cxcywh', normalize: True}
+
+  target_dataset:
+    type: TargetOnlyDataset
+    sar_dataset:
+      type: CocoDetection
+      img_folder: /mnt/data1/EdgeCrafter/data/VEDAI/images_10_shot/
+      ann_file: /mnt/data1/EdgeCrafter/data/VEDAI/annotations/10_shot.json
+      return_masks: False
+      transforms: {type: Compose, ops: ~}
+    transforms:
+      type: Compose
+      ops:
+        - {type: Resize, size: [640, 640], }
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: Normalize, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+        - {type: ConvertBoxes, fmt: 'cxcywh', normalize: True}
+  
+  mixed_collate_fn:
+    type: BatchImageCollateFunction
+    mixup_prob: 0.0
+    mixup_epoch: 0
+
+  target_collate_fn:
+    type: BatchImageCollateFunction
+    mixup_prob: 0.0
+    mixup_epoch: 0
+  shuffle: True
+  num_workers: 4
+  drop_last: True 
+
+
+val_dataloader:
+  type: DataLoader
+  dataset: 
+    type: CocoDetection
+    img_folder: /mnt/data1/EdgeCrafter/data/VEDAI/Vehicules1024/
+    ann_file: /mnt/data1/EdgeCrafter/data/VEDAI/annotations/test_fold01_ir.json
+    return_masks: False
+    transforms:
+      type: Compose
+      ops:
+        - {type: Resize, size: [640, 640], }
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: Normalize, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+  shuffle: False
+  num_workers: 4
+  drop_last: False
+  collate_fn:
+    type: BatchImageCollateFunction

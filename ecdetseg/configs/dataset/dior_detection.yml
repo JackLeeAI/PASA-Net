@@ -1,0 +1,51 @@
+task: detection
+
+evaluator:
+  type: CocoEvaluator
+  iou_types: ['bbox', ]
+  verbose: False
+
+num_classes: 4
+remap_mscoco_category: False
+
+train_dataloader: 
+  type: DataLoader
+  dataset: 
+    type: CocoDetection
+    img_folder: /mnt/data1/EdgeCrafter/data/DIOR/ship
+    ann_file: /mnt/data1/EdgeCrafter/data/DIOR/annotations/train_2161.json
+    return_masks: False
+    transforms:
+      type: Compose
+  shuffle: True
+  num_workers: 0
+  drop_last: True 
+  collate_fn:
+    type: BatchImageCollateFunction
+
+
+val_dataloader:
+  type: DataLoader
+  dataset: 
+    type: CocoDetection
+    img_folder: /mnt/data1/EdgeCrafter/data/SSDD/JPEGImages/
+    ann_file: /mnt/data1/EdgeCrafter/data/SSDD/annotations/test_dior_match.json
+    return_masks: False
+    transforms:
+      type: Compose
+      ops: ~ 
+  shuffle: False
+  num_workers: 0
+  drop_last: False
+  collate_fn:
+    type: BatchImageCollateFunction
+
+# ==========================================
+# 模块 1: FG-PSG (频率引导伪SAR生成) 配置示例
+# ==========================================
+# 在需要开启时，将以下配置加入到 train_dataloader 的 transforms.ops 中：
+# - type: FGPSGTransform
+#   enabled: True
+#   prob: 0.5
+#   alpha: 0.5
+#   sar_freq_prototypes_path: "/mnt/data1/EdgeCrafter/data/DIOR/freq_prototypes.pth"

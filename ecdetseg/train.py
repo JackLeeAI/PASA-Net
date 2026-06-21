@@ -56,6 +56,17 @@ def main(args, ) -> None:
 
     print('cfg: ', cfg.__dict__)
 
+    # Backup the configuration file to the output directory
+    if dist_utils.is_main_process():
+        output_dir = cfg.yaml_cfg.get('output_dir', '')
+        if output_dir:
+            os.makedirs(output_dir, exist_ok=True)
+            backup_path = os.path.join(output_dir, 'config_backup.yml')
+            import yaml
+            with open(backup_path, 'w') as f:
+                yaml.dump(cfg.yaml_cfg, f, default_flow_style=False, sort_keys=False)
+            print(f"Configuration backed up to {backup_path}")
+
     solver = TASKS[cfg.yaml_cfg['task']](cfg)
 
     if args.test_only:
@@ -80,6 +91,7 @@ if __name__ == '__main__':
     parser.add_argument('--output-dir', type=str, help='output directoy')
     parser.add_argument('--summary-dir', type=str, help='tensorboard summry')
     parser.add_argument('--test-only', action='store_true', default=False,)
+    parser.add_argument('--save-vis', action='store_true', default=False, help='save evaluation visualization')
 
     # priority 1
     parser.add_argument('-u', '--update', nargs='+', help='update yaml config')

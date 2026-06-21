@@ -1,3 +1,14 @@
+# Custom ignores for EdgeCrafter
+nohup.out
+data/
+**/outputs/
+*.pth
+*.jpg
+*.png
+*.jpeg
+vis/
+.DS_Store
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -211,4 +222,13 @@ __marimo__/
 *.pth
 *.onnx
 *.zip
-.DS_Store
+.DS_Storelatex/
+1.cc-switch/
+.claude/
+.agents/
+.hermes/
+.copilot*
+latex/
+*方案.md
+*.html
+*.txt

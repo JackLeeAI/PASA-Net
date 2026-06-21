@@ -172,8 +172,12 @@ class ECSolver(BaseSolver):
         self.eval()
 
         module = self.ema.module if self.ema else self.model
+        
+        save_vis = getattr(self.cfg, 'save_vis', False) or self.cfg.yaml_cfg.get('save_vis', False)
+        out_dir = self.output_dir if save_vis else None
+        
         test_stats, coco_evaluator = evaluate(module, self.criterion, self.postprocessor,
-                self.val_dataloader, self.evaluator, self.device)
+                self.val_dataloader, self.evaluator, self.device, output_dir=out_dir)
 
         if self.output_dir:
             dist_utils.save_on_master(coco_evaluator.coco_eval[self.iou_type].eval, self.output_dir / "eval.pth")

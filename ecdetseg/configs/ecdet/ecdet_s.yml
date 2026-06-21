@@ -3,7 +3,7 @@ __include__: [
   'ecdet.yml',
 ]
 
-output_dir: outputs/ecdet_s
+output_dir: outputs/GENERIC/ecdet_s
 
 
 ViTAdapter:

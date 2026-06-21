@@ -73,6 +73,8 @@ class Compose(T.Compose):
     def default_forward(self, *inputs: Any) -> Any:
         sample = inputs if len(inputs) > 1 else inputs[0]
         for transform in self.transforms:
+            if hasattr(transform, 'set_epoch'):
+                transform.set_epoch(self.cur_epoch)
             sample = transform(sample)
         return sample
 
@@ -86,6 +88,8 @@ class Compose(T.Compose):
             with_mosaic = False
             
         for transform in self.transforms:
+            if hasattr(transform, 'set_epoch'):
+                transform.set_epoch(self.cur_epoch)
             # Removing strong augmentation after stop_epoch 
             if type(transform).__name__ in self.strong_augmentation and self.cur_epoch >= self.stop_epoch:
                 pass
@@ -108,6 +112,8 @@ class Compose(T.Compose):
         policy_sample = self.policy['sample']
 
         for transform in self.transforms:
+            if hasattr(transform, 'set_epoch'):
+                transform.set_epoch(self.cur_epoch)
             if type(transform).__name__ in policy_ops and self.global_samples >= policy_sample:
                 pass
             else:

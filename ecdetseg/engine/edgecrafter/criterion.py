@@ -319,6 +319,10 @@ class ECCriterion(nn.Module):
             'local': self.loss_local,
             'masks': self.loss_masks
         }
+        if loss == 'dkl':
+            # loss_dkl is computed in the model's forward pass
+            return {}
+            
         assert loss in loss_map, f'do you really want to compute {loss} loss?'
         return loss_map[loss](outputs, targets, indices, num_boxes, **kwargs)
 
@@ -462,6 +466,9 @@ class ECCriterion(nn.Module):
                     l_dict = {k: l_dict[k] * self.weight_dict[k] for k in l_dict if k in self.weight_dict}
                     l_dict = {k + '_dn_pre': v for k, v in l_dict.items()}
                     losses.update(l_dict)
+
+        if 'loss_dkl' in outputs:
+            losses['loss_dkl'] = outputs['loss_dkl'] * self.weight_dict.get('loss_dkl', 0.1)
 
         # For debugging Objects365 pre-train.
         losses = {k:torch.nan_to_num(v, nan=0.0) for k, v in losses.items()}
