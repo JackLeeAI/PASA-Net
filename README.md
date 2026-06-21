@@ -23,7 +23,6 @@ cd ecdetseg
 bash scripts/train_dior2ssdd_k_shot.sh
 bash scripts/train_dior2isdd_k_shot.sh
 bash scripts/train_isdd2ssdd_k_shot.sh
-bash scripts/train_ablation.sh
 ```
 
 ---
